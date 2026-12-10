@@ -131,6 +131,10 @@ class BakePlanAgent:
                 ("a hypothetical scenario; actual inventory is unchanged." if self.context.scenario is not None
                  else "the confirmed actual stock, not an earlier hypothetical scenario.")
             )
+        # Respect the model's declared thinking default. The installed Qwen is
+        # thinking-only: forcing think=False leaks reasoning into content.
+        # The soft switch also requests brevity on models that support it.
+        turn[0]["content"] += "\n/no_think"
         messages = [{"role": "system", "content": SYSTEM_PROMPT +
                      "\nValidated user context (authoritative for this turn): " +
                      json.dumps(self.context.snapshot())}]
@@ -146,9 +150,9 @@ class BakePlanAgent:
                     model=self.model,
                     messages=messages,
                     tools=[TOOL_SCHEMA],
-                    think=False,
+                    think=None,
                     stream=False,
-                    options={"temperature": 0, "num_predict": 1536, "num_ctx": 8192},
+                    options={"temperature": 0, "num_predict": 3072, "num_ctx": 8192},
                 )
             except Exception as error:
                 return {
@@ -166,6 +170,12 @@ class BakePlanAgent:
             message["content"] = clean_answer(message.get("content", ""))
             message.pop("thinking", None)
             calls = response.message.tool_calls or []
+
+            if response.done_reason == "length" and not calls:
+                return {"status": "error", "answer": (
+                    "The model reached its generation limit without a complete final answer. "
+                    "Try a shorter question or use /reset."
+                ), "tool_calls": trace, "context": self.context.snapshot()}
 
             if not calls:
                 answer = message["content"]

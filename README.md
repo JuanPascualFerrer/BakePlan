@@ -165,8 +165,11 @@ guarantee. Fourteen synthetic days do not model weekday, weather, holiday or
 stockout-censored demand effects. Expected decimal demand is an average, not
 fractional physical stock. The model's prose can vary and remains fallible;
 inspect the tool result and cards for authoritative quantities. Marked reasoning
-is removed from the display; requesting `think=False` does not guarantee low
-latency on every model or laptop. Failed/incomplete turns are not stored as
+is removed from the display. Ollama's declared model thinking default is used
+so thinking-only models keep reasoning in a separate, undisplayed field.
+The `/no_think` soft switch is also sent, but does not guarantee low latency
+on every model or laptop. Truncated generations are reported as errors.
+Failed/incomplete turns are not stored as
 completed tool protocol, and the application remains available for another
 request or reset. This standard-library web server is for a local university
 demo, not an Internet deployment.

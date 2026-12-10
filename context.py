@@ -95,8 +95,12 @@ def parse_text(text):
         if not re.fullmatch(PRODUCT_WORD, unknown.group(1)):
             errors["product"] = f"Unknown product '{unknown.group(1)}'. Choose croissant, baguette or muffin."
     if not products and not values.get("product"):
-        unknown = re.search(r"\b(?:bake|about)\s+(?:more\s+)?([a-z]+)\b", text)
-        if unknown and unknown.group(1) not in {"more", "another", "a", "it", "that", "them"}:
+        unknown = re.search(r"\b(?:bake|about|for|plan|product)\s+(?:more\s+)?([a-z]+)\b", text)
+        if unknown is None:
+            unknown = re.match(r"\s*([a-z]+)(?:\s*[,;]|\s*[.!?]?\s*$)", text)
+        common = {"more", "another", "a", "it", "that", "them", "production", "closing",
+                  "again", "why", "explain", "hello", "hi", "help", "retry", "thanks", "now", "okay"}
+        if unknown and unknown.group(1) not in common:
             errors["product"] = f"Unknown product '{unknown.group(1)}'. Choose croissant, baguette or muffin."
 
     errors.update(validate_values(values))
@@ -125,7 +129,8 @@ class PlanningContext:
         hypothetical = bool(re.search(r"\b(?:what if|suppose|hypothetical(?:ly)?)\b", question, re.I))
         restore = bool(re.search(r"\b(?:back to (?:the )?(?:actual|real)|actual (?:stock|inventory)|real (?:stock|inventory))\b", question, re.I))
         explanation = bool(re.match(r"\s*(?:why\b|explain\b|how (?:did|does|do|is|are)\b)", question, re.I))
-        if explanation and supplied is None and not hypothetical:
+        explicit_change = bool(re.search(r"\d+:\d+|\b(?:at\s+\d|we\s+have|stock\s+(?:is|of)|hour\s+\d)", question, re.I))
+        if explanation and supplied is None and not hypothetical and not explicit_change:
             return self.problem()
         values, errors, unknown_number = parse_text(question)
         # A bare integer is safe only as a reply to one specifically requested field.

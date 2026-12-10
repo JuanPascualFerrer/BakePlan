@@ -20,9 +20,9 @@ Validation date: 10 December 2026. Target presentation: 11 December 2026,
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-65 tests passed after integration and the context regressions. The initial
-merged baseline had 40 tests, not the previously reported 13. Of the 65 tests,
-27 are Alvaro's tool tests and 38 cover orchestration, context, contract and HTTP.
+66 tests passed after integration and the context regressions. The initial
+merged baseline had 40 tests, not the previously reported 13. Of the 66 tests,
+27 are Alvaro's tool tests and 39 cover orchestration, context, contract and HTTP.
 The latter use simulated model replies or fault injection and do not prove
 live model tool calling. `pip check` found no broken requirements.
 
@@ -34,6 +34,15 @@ partial hours, invalid types, contradictory arguments and bounded retries,
 changing products, ambiguous quantities, hypothetical stock, reset, invalid tool
 outputs, data errors, unavailable Ollama and recovery after the call limit.
 The HTTP test confirms the same missing-hour guard through a cookie session.
+Truncated generations are errors and never displayed as completed answers.
+
+`ollama show qwen3:4b` and `/api/show` report thinking controls `[true]` with
+default `true` for the installed model (digest `359d7dd4bcda`, Ollama 0.40.21).
+Its template unconditionally opens a thinking block. Forcing `think=False`
+caused reasoning to appear in content during an early validation attempt.
+The agent now uses the model's declared default, removes the separate thinking
+field, and sends `/no_think` as a soft request. This does not disable a
+thinking-only model or guarantee speed. See [Ollama's thinking controls](https://docs.ollama.com/capabilities/thinking).
 
 ## Actual tool calculations
 

@@ -80,7 +80,7 @@ class ContextTests(unittest.TestCase):
                 tool.assert_called_once_with(**ARGS)
 
     def test_invalid_or_partial_hour_cannot_reuse_previous_hour(self):
-        for text in ("At 14:30", "At 14:00:30", "Hour 14.5", "At 19", "At 7"):
+        for text in ("At 14:30", "At 14:00:30", "Hour 14.5", "At 19", "At 7", "Why at 14:30?"):
             with self.subTest(text=text):
                 agent, _, tool = self.make_agent([call(), reply("Result")])
                 agent.ask(QUESTION)
@@ -120,7 +120,8 @@ class ContextTests(unittest.TestCase):
         tool.assert_not_called()
 
     def test_unknown_and_multiple_products_do_not_reuse_prior_stock(self):
-        for question in ("We have 10 donuts", "What about donuts?", "Croissants and muffins"):
+        for question in ("We have 10 donuts", "What about donuts?", "Croissants and muffins",
+                         "Donuts", "Donuts, we have 4", "For donuts, stock 4"):
             with self.subTest(question=question):
                 agent, _, tool = self.make_agent([call(), reply("Result")])
                 agent.ask(QUESTION)
@@ -179,6 +180,16 @@ class ContextTests(unittest.TestCase):
         self.assertNotIn("999", result["answer"])
         self.assertEqual(result["tool_calls"], [])
         tool.assert_not_called()
+
+    def test_truncated_generation_is_not_displayed_as_a_finished_explanation(self):
+        truncated = ChatResponse(done_reason="length", message={
+            "role": "assistant", "content": "An incomplete answer", "thinking": "Private model reasoning"})
+        agent, _, _ = self.make_agent([call(), truncated])
+        result = agent.ask(QUESTION)
+        self.assertEqual(result["status"], "error")
+        self.assertNotIn("An incomplete answer", result["answer"])
+        self.assertNotIn("Private model reasoning", result["answer"])
+        self.assertEqual(agent.turns, [])
 
     def test_wrong_output_contract_or_quantities_are_visible_errors(self):
         good = recommend_batch(**ARGS)

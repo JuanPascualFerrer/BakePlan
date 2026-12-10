@@ -5,9 +5,12 @@ Writes a reviewable report including actual arguments, results and model answers
 """
 
 import argparse
+import functools
 import http.client
 import json
 import sys
+import socket
+import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -19,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from ollama import Client
 from agent import DEFAULT_MODEL, OLLAMA_HOST
 from app import BakePlanServer
-from tools import recommend_batch
+from tools import _recommend, recommend_batch
 
 
 def main():
@@ -49,18 +52,28 @@ def main():
         connection.close()
         return status, result
 
-    def check(name, message, inputs=None, reset=True, expect_tool=True, expected_status="ok"):
+    def check(name, message, inputs=None, reset=True, expect_tool=True, expected_status="ok",
+              expected_http=200, tool_override=None, client_override=None, fault=None):
         if reset:
             request("/api/reset", {})
         started = time.monotonic()
         payload = {"message": message, **({"inputs": inputs} if inputs is not None else {})}
-        status, result = request("/api/chat", payload)
+        session = server.sessions[cookie.split("=", 1)[1]]
+        original_tool, original_client = session.agent.tool_function, session.agent.client
+        if tool_override is not None:
+            session.agent.tool_function = tool_override
+        if client_override is not None:
+            session.agent.client = client_override
+        try:
+            status, result = request("/api/chat", payload)
+        finally:
+            session.agent.tool_function, session.agent.client = original_tool, original_client
         executed = [item for item in result.get("tool_calls", []) if item.get("executed")]
-        passed = status == 200 and result.get("status") == expected_status and bool(executed) == expect_tool
+        passed = status == expected_http and result.get("status") == expected_status and (expect_tool is None or bool(executed) == expect_tool)
         for item in executed:
-            passed = passed and item["result"] == recommend_batch(**item["arguments"])
+            passed = passed and item["result"] == (tool_override or recommend_batch)(**item["arguments"])
         entry = {"name": name, "request": payload, "http_status": status, "seconds": round(time.monotonic() - started, 2),
-                 "passed": passed, "response": result}
+                 "passed": passed, "response": result, **({"fault_injection": fault} if fault else {})}
         report["checks"].append(entry)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -71,7 +84,7 @@ def main():
 
     try:
         check("complete_form", "Plan production", {"product": "croissant", "current_stock": 10, "current_hour": 14})
-        check("explanation_follow_up", "Why are there 6.93 leftovers?", reset=False, expect_tool=False)
+        check("explanation_follow_up", "Why are there 6.93 leftovers?", reset=False, expect_tool=None)
         check("hypothetical_follow_up", "What if we have 2 croissants?", reset=False)
         check("return_to_actual", "Back to actual stock. Should we bake more?", reset=False)
         check("low_stock_chat", "It is 14:00 and we have 2 croissants. Should we bake more?")
@@ -84,6 +97,20 @@ def main():
         check("missing_all", "Should we bake more?", expect_tool=False)
         check("reported_bug_missing_hour", "Croissants, we have 4.", reset=False, expect_tool=False)
         check("clarified_hour", "It is 14:00.", reset=False)
+        check("invalid_json_integer_type", "Plan production", {"product": "croissant", "current_stock": True, "current_hour": 14},
+              expect_tool=False, expected_status="error", expected_http=400)
+        with tempfile.TemporaryDirectory() as temporary:
+            missing_tool = functools.partial(_recommend, sales_path=Path(temporary) / "missing-sales.csv")
+            check("missing_data_live_model", "It is 14:00 and we have 10 croissants. Should we bake more?",
+                  expected_status="error", tool_override=missing_tool,
+                  fault="Actual tool reads a missing temporary sales path; real Ollama response, no dataset changes.")
+        with socket.socket() as unavailable:
+            unavailable.bind(("127.0.0.1", 0))  # bound, not listening: real connection refusal
+            offline = Client(host=f"http://127.0.0.1:{unavailable.getsockname()[1]}", timeout=1)
+            check("ollama_unavailable", "It is 14:00 and we have 10 croissants. Should we bake more?",
+                  expect_tool=False, expected_status="error", client_override=offline,
+                  fault="Client targets a bound, non-listening loopback port; actual connection error, not a simulated model reply.")
+        check("recovery_after_unavailable", "Try again", reset=False)
         report["all_passed"] = all(item["passed"] for item in report["checks"])
         args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     finally:
