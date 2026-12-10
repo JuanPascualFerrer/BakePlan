@@ -70,7 +70,7 @@ class AgentTests(unittest.TestCase):
 
     def test_network_failure_does_not_store_an_incomplete_turn(self):
         agent = BakePlanAgent(client=FakeClient([TimeoutError("test")]))
-        result = agent.ask("Help me plan production")
+        result = agent.ask("14:00, stock 10 croissants. Bake more?")
         self.assertEqual(result["status"], "error")
         self.assertEqual(agent.turns, [])
 

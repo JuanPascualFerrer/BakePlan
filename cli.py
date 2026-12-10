@@ -1,18 +1,22 @@
 """First integration milestone: an interactive terminal demo."""
 
+import argparse
 import json
 
-from agent import BakePlanAgent, USING_DEMO
+from agent import BakePlanAgent, DEFAULT_MODEL, USING_DEMO
 
 
 def show_tool(item):
-    print(f"\n[TOOL CALL] {item['name']}")
+    label = "EXECUTED" if item.get("executed") else "REJECTED"
+    print(f"\n[TOOL REQUEST - {label}] {item['name']}")
     print("Arguments:", json.dumps(item["arguments"], ensure_ascii=False))
     print("Result:", json.dumps(item["result"], ensure_ascii=False, indent=2))
 
 
 def main():
-    agent = BakePlanAgent()
+    parser = argparse.ArgumentParser(description="BakePlan terminal application")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    agent = BakePlanAgent(model=parser.parse_args().model)
     print("BakePlan - Daily Bakery Production Planning")
     print(f"Model: {agent.model}")
     print("Commands: /reset to clear conversation, /bye to exit.")
