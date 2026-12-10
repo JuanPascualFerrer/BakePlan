@@ -65,14 +65,52 @@ tool trace, tool result, final explanation and elapsed seconds. It compares each
 executed result with a direct call to the delivered Python tool. Missing-input
 clarifications remain Python-only and are not represented as model/tool calls.
 
-The final acceptance report and measured timing summary are recorded after
-the full live run completes. The first direct live croissant/10/14 query succeeded
-in 16.92 seconds. Response times vary with the conversation and machine load;
-this is not a benchmark or a guarantee. A multi-model comparison was not made:
-only one model is installed here. Alvaro's `qwen3:8b` report describes his laptop,
-not an independent run on this PC.
+The final [acceptance report](live-validation.json) passed **18/18 checks**.
+It includes nine successful real model-requested forecasts, one explanation
+follow-up and one actual missing-file tool error explained after a real model
+request. Five missing/invalid chat input checks and the invalid JSON type check
+were rejected by Python without contacting the model. The unavailable-Ollama
+check made an actual connection attempt to a bound, non-listening loopback port;
+the next request recovered using the real installed model in the same session.
+No simulated model replies were used anywhere in this acceptance run.
+
+| Check | Seconds | Outcome |
+| --- | ---: | --- |
+| Structured form, croissant/10/14 | 47.86 | Batch 12; demand 15.07; leftovers 6.93; unmet 0 |
+| Explain previous leftovers | 32.78 | Uses previous tool result; no new tool call |
+| Hypothetical stock 2 | 52.76 | Batch 12; demand 15.07; leftovers 2.07; unmet 3.14 |
+| Return to actual stock 10 | 81.73 | New real tool call; actual stock remains 10 |
+| Low stock, chat | 57.91 | Batch 12; unmet 3.14 |
+| Sufficient stock, muffin/30/13 | 53.70 | Batch 0; demand 27.79; leftovers 2.21 |
+| Near closing, muffin/2/17 | 38.86 | Batch 0; demand 2.86; unmet 0.86; ready at closing |
+| Closed, croissant/7/18 | 25.83 | Batch 0; demand 0; leftovers 7; unmet 0 |
+| Clarify the reported missing hour | 63.98 | Executes only after explicit 14:00, with stock 4 |
+| Actual tool reads missing sales file | 27.53 | Visible file error; no forecast invented |
+| Unavailable endpoint | 1.01 | Visible connection error; application stays running |
+| Recovery in the same session | 58.01 | Successful model-requested forecast |
+
+Successful forecasting turns in this one final run ranged from **25.83 to
+81.73 seconds** (mean 53.40 s); all 18 checks took 541.96 seconds in total.
+These are actual single-run observations, not a benchmark or latency guarantee.
+The first earlier direct croissant/10/14 query took 16.92 seconds; it is separate
+from the final run. Early attempts exposed stale forecasts influencing a return
+from a hypothetical scenario and a truncated thinking response. New calculations
+now receive only validated inputs; explanations retain complete tool history.
+The final run above verifies both the return to actual stock and complete output.
+
+A multi-model comparison was not made: only one model is installed here.
+Alvaro's `qwen3:8b` report describes his laptop, not an independent run on this PC.
 
 ## Fifteen-minute presentation
+
+Chrome checks on Juan's PC also verified the connected-tool/synthetic-data
+notice, displayed model, health button, new-conversation reset and the exact
+missing-hour sequence. After `Croissants, we have 4.` the visible response
+requests the current hour and reports zero tool calls; the cards show no forecast.
+Submitting the form with croissant, stock 10, 14:00 then completed a separate
+real model/tool turn in **55.63 seconds**. The four cards showed 12, 15.07,
+6.93 and 0, and the English model answer repeated those values. This visual
+check is additional to the 18 recorded HTTP acceptance checks.
 
 1. **0-2 min:** State the planning question and the synthetic-data limitation.
    Explain that this is a historical-average heuristic with preparation time,

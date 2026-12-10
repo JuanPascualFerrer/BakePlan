@@ -1,0 +1,711 @@
+{
+  "date": "2026-12-10T10:12:42.895923+00:00",
+  "model": "qwen3:4b",
+  "installed_models": [
+    "qwen3:4b"
+  ],
+  "dataset": "14 synthetic days; not real customer data",
+  "kind": "real Ollama and Python tool over local HTTP; no simulated model replies",
+  "checks": [
+    {
+      "name": "complete_form",
+      "request": {
+        "message": "Plan production",
+        "inputs": {
+          "product": "croissant",
+          "current_stock": 10,
+          "current_hour": 14
+        }
+      },
+      "http_status": 200,
+      "seconds": 47.86,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 12 croissants. Expected remaining demand: 15.07. Expected leftovers: 6.93. Expected unmet demand: 0.0. Note: This is a heuristic based on historical averages.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 10,
+              "current_hour": 14
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 10,
+              "expected_remaining_demand": 15.07,
+              "recommended_batch": 12,
+              "expected_leftovers": 6.93,
+              "expected_unmet_demand": 0.0,
+              "reason": "Based on average hourly sales over 14 days, expected croissant demand from 14:00 to closing at 18:00 is 15.07. A batch started now would be ready at 15:00. Until then expected demand is 5.14, so stock goes from 10 to 4.86. Expected demand from 15:00 to closing is 9.93. The shortfall of 5.07 is rounded up to whole batches of 12: 1 x 12 = 12. Expected leftovers at closing: 6.93; expected unmet demand: 0. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 47.86,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "explanation_follow_up",
+      "request": {
+        "message": "Why are there 6.93 leftovers?"
+      },
+      "http_status": 200,
+      "seconds": 32.78,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "The 6.93 leftovers are calculated as follows:  \n- At 14:00, you have 10 croissants.  \n- Expected demand from 14:00–15:00 = 5.14 → 10 - 5.14 = 4.86 left.  \n- You bake 12 croissants (ready at 15:00).  \n- Expected demand from 15:00–18:00 = 9.93 → 4.86 + 12 = 16.86 total available.  \n- Leftovers = 16.86 - 9.93 = 6.93.  \n\nThis is a historical average estimate (not exact).",
+        "tool_calls": [],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 32.77,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "hypothetical_follow_up",
+      "request": {
+        "message": "What if we have 2 croissants?"
+      },
+      "http_status": 200,
+      "seconds": 52.76,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Hypothetical scenario (actual inventory unchanged):\nBake 12 croissants. Expected remaining demand: 15.07. Expected leftovers: 2.07. Expected unmet demand: 3.14. (This is a heuristic based on historical averages, not a guarantee.)",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 2,
+              "current_hour": 14
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 2,
+              "expected_remaining_demand": 15.07,
+              "recommended_batch": 12,
+              "expected_leftovers": 2.07,
+              "expected_unmet_demand": 3.14,
+              "reason": "Based on average hourly sales over 14 days, expected croissant demand from 14:00 to closing at 18:00 is 15.07. A batch started now would be ready at 15:00. Until then expected demand is 5.14, so stock goes from 2 to 0 and 3.14 expected customers cannot be served before the batch is ready. Expected demand from 15:00 to closing is 9.93. The shortfall of 9.93 is rounded up to whole batches of 12: 1 x 12 = 12. Expected leftovers at closing: 2.07; expected unmet demand: 3.14. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          },
+          "hypothetical": true,
+          "active": {
+            "product": "croissant",
+            "current_stock": 2,
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 52.76,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "return_to_actual",
+      "request": {
+        "message": "Back to actual stock. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 81.73,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 12 croissants. Remaining demand: 15.07. Expected leftovers: 6.93. Unmet demand: 0.0.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 10,
+              "current_hour": 14
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 10,
+              "expected_remaining_demand": 15.07,
+              "recommended_batch": 12,
+              "expected_leftovers": 6.93,
+              "expected_unmet_demand": 0.0,
+              "reason": "Based on average hourly sales over 14 days, expected croissant demand from 14:00 to closing at 18:00 is 15.07. A batch started now would be ready at 15:00. Until then expected demand is 5.14, so stock goes from 10 to 4.86. Expected demand from 15:00 to closing is 9.93. The shortfall of 5.07 is rounded up to whole batches of 12: 1 x 12 = 12. Expected leftovers at closing: 6.93; expected unmet demand: 0. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_stock": 10,
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 81.72,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "low_stock_chat",
+      "request": {
+        "message": "It is 14:00 and we have 2 croissants. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 57.91,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 12 croissants. Expected remaining demand: 15.07. Expected leftovers: 2.07. Expected unmet demand: 3.14 (3 customers cannot be served until 15:00). Based on historical averages.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "current_hour": 14,
+              "product": "croissant",
+              "current_stock": 2
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 2,
+              "expected_remaining_demand": 15.07,
+              "recommended_batch": 12,
+              "expected_leftovers": 2.07,
+              "expected_unmet_demand": 3.14,
+              "reason": "Based on average hourly sales over 14 days, expected croissant demand from 14:00 to closing at 18:00 is 15.07. A batch started now would be ready at 15:00. Until then expected demand is 5.14, so stock goes from 2 to 0 and 3.14 expected customers cannot be served before the batch is ready. Expected demand from 15:00 to closing is 9.93. The shortfall of 9.93 is rounded up to whole batches of 12: 1 x 12 = 12. Expected leftovers at closing: 2.07; expected unmet demand: 3.14. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 2
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 2
+          }
+        },
+        "elapsed_seconds": 57.91,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "enough_stock_chat",
+      "request": {
+        "message": "It is 13:00 and we still have 30 muffins. Do we need another batch?"
+      },
+      "http_status": 200,
+      "seconds": 53.7,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "No additional batch needed. Recommended: 0 muffins. Expected remaining demand: 27.79. Expected leftovers: 2.21. Unmet demand: 0.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "current_stock": 30,
+              "current_hour": 13,
+              "product": "muffin"
+            },
+            "result": {
+              "status": "ok",
+              "product": "muffin",
+              "current_stock": 30,
+              "expected_remaining_demand": 27.79,
+              "recommended_batch": 0,
+              "expected_leftovers": 2.21,
+              "expected_unmet_demand": 0.0,
+              "reason": "Based on average hourly sales over 14 days, expected muffin demand from 13:00 to closing at 18:00 is 27.79. A batch started now would be ready at 14:00. Until then expected demand is 5.07, so stock goes from 30 to 24.93. Expected demand from 14:00 to closing is 22.71. The projected stock covers it, so no new batch is needed. Expected leftovers at closing: 2.21; expected unmet demand: 0. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "muffin",
+            "current_hour": 13,
+            "current_stock": 30
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "muffin",
+            "current_hour": 13,
+            "current_stock": 30
+          }
+        },
+        "elapsed_seconds": 53.7,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "near_closing_chat",
+      "request": {
+        "message": "It is 17:00 and we have 2 muffins. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 38.86,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 0 muffins. Expected remaining demand: 2.86, expected leftovers: 0, expected unmet demand: 0.86. No batch is recommended as it would be ready at closing time (18:00).",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "muffin",
+              "current_stock": 2,
+              "current_hour": 17
+            },
+            "result": {
+              "status": "ok",
+              "product": "muffin",
+              "current_stock": 2,
+              "expected_remaining_demand": 2.86,
+              "recommended_batch": 0,
+              "expected_leftovers": 0.0,
+              "expected_unmet_demand": 0.86,
+              "reason": "Based on average hourly sales over 14 days, expected muffin demand from 17:00 to closing at 18:00 is 2.86. A new batch needs 1 h and would only be ready at 18:00, at or after closing, so no batch is recommended. With the current stock of 2, expected leftovers are 0 and expected unmet demand is 0.86. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "muffin",
+            "current_hour": 17,
+            "current_stock": 2
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "muffin",
+            "current_hour": 17,
+            "current_stock": 2
+          }
+        },
+        "elapsed_seconds": 38.86,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "closed_chat",
+      "request": {
+        "message": "It is 18:00 and we have 7 croissants. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 25.83,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 0 croissants. Remaining demand: 0. Expected leftovers: 7. Unmet demand: 0. (Shop closed at 18:00)",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 7,
+              "current_hour": 18
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 7,
+              "expected_remaining_demand": 0.0,
+              "recommended_batch": 0,
+              "expected_leftovers": 7.0,
+              "expected_unmet_demand": 0.0,
+              "reason": "The shop is closed at 18:00, so no batch is recommended. The current stock of 7 remains as leftovers."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_hour": 18,
+            "current_stock": 7
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_hour": 18,
+            "current_stock": 7
+          }
+        },
+        "elapsed_seconds": 25.83,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "unknown_product",
+      "request": {
+        "message": "At 14:00, we have 10 donuts. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 0.0,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Unknown product 'donuts'. Choose croissant, baguette or muffin.",
+        "tool_calls": [],
+        "input_required": true,
+        "context": {
+          "confirmed": {
+            "current_hour": 14
+          },
+          "hypothetical": false,
+          "active": {
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 0.0,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "negative_stock",
+      "request": {
+        "message": "At 14:00, we have -1 croissants. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 0.0,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Stock must be a non-negative integer; do not quote numbers.",
+        "tool_calls": [],
+        "input_required": true,
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_hour": 14
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 0.0,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "partial_hour",
+      "request": {
+        "message": "At 14:30, we have 10 croissants. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 0.0,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Provide a whole hour from 08:00 to 18:00; partial hours are not supported.",
+        "tool_calls": [],
+        "input_required": true,
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 10
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_stock": 10
+          }
+        },
+        "elapsed_seconds": 0.0,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "missing_all",
+      "request": {
+        "message": "Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 0.0,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Please provide the product (croissant, baguette or muffin) and current stock (a non-negative integer) and current hour (08:00 to 18:00, whole hours only).",
+        "tool_calls": [],
+        "input_required": true,
+        "context": {
+          "confirmed": {},
+          "hypothetical": false,
+          "active": {}
+        },
+        "elapsed_seconds": 0.0,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "reported_bug_missing_hour",
+      "request": {
+        "message": "Croissants, we have 4."
+      },
+      "http_status": 200,
+      "seconds": 0.0,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Please provide the current hour (08:00 to 18:00, whole hours only).",
+        "tool_calls": [],
+        "input_required": true,
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 4
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_stock": 4
+          }
+        },
+        "elapsed_seconds": 0.0,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "clarified_hour",
+      "request": {
+        "message": "It is 14:00."
+      },
+      "http_status": 200,
+      "seconds": 63.98,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 12 croissants. Expected remaining demand: 15.07, expected leftovers: 2.07, expected unmet demand: 1.14.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 4,
+              "current_hour": 14
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 4,
+              "expected_remaining_demand": 15.07,
+              "recommended_batch": 12,
+              "expected_leftovers": 2.07,
+              "expected_unmet_demand": 1.14,
+              "reason": "Based on average hourly sales over 14 days, expected croissant demand from 14:00 to closing at 18:00 is 15.07. A batch started now would be ready at 15:00. Until then expected demand is 5.14, so stock goes from 4 to 0 and 1.14 expected customers cannot be served before the batch is ready. Expected demand from 15:00 to closing is 9.93. The shortfall of 9.93 is rounded up to whole batches of 12: 1 x 12 = 12. Expected leftovers at closing: 2.07; expected unmet demand: 1.14. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_stock": 4,
+            "current_hour": 14
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_stock": 4,
+            "current_hour": 14
+          }
+        },
+        "elapsed_seconds": 63.97,
+        "demo_mode": false
+      }
+    },
+    {
+      "name": "invalid_json_integer_type",
+      "request": {
+        "message": "Plan production",
+        "inputs": {
+          "product": "croissant",
+          "current_stock": true,
+          "current_hour": 14
+        }
+      },
+      "http_status": 400,
+      "seconds": 0.0,
+      "passed": true,
+      "response": {
+        "status": "error",
+        "message": "Stock must be a non-negative integer."
+      }
+    },
+    {
+      "name": "missing_data_live_model",
+      "request": {
+        "message": "It is 14:00 and we have 10 croissants. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 27.53,
+      "passed": true,
+      "response": {
+        "status": "error",
+        "answer": "No production recommendation is available. Sales file not found: missing-sales.csv.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 10,
+              "current_hour": 14
+            },
+            "result": {
+              "status": "error",
+              "message": "Sales file not found: missing-sales.csv."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 10
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 10
+          }
+        },
+        "elapsed_seconds": 27.53,
+        "demo_mode": false
+      },
+      "fault_injection": "Actual tool reads a missing temporary sales path; real Ollama response, no dataset changes."
+    },
+    {
+      "name": "ollama_unavailable",
+      "request": {
+        "message": "It is 14:00 and we have 10 croissants. Should we bake more?"
+      },
+      "http_status": 200,
+      "seconds": 1.01,
+      "passed": true,
+      "response": {
+        "status": "error",
+        "answer": "Ollama request failed (ConnectTimeout). Check that Ollama is running and qwen3:4b is installed. No forecast has been invented. Try again or use /reset.",
+        "tool_calls": [],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 10
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 10
+          }
+        },
+        "elapsed_seconds": 1.01,
+        "demo_mode": false
+      },
+      "fault_injection": "Client targets a bound, non-listening loopback port; actual connection error, not a simulated model reply."
+    },
+    {
+      "name": "recovery_after_unavailable",
+      "request": {
+        "message": "Try again"
+      },
+      "http_status": 200,
+      "seconds": 58.01,
+      "passed": true,
+      "response": {
+        "status": "ok",
+        "answer": "Bake 12 croissants. Expected remaining demand: 15.07. Expected leftovers: 6.93. Expected unmet demand: 0.0.",
+        "tool_calls": [
+          {
+            "name": "recommend_batch",
+            "arguments": {
+              "product": "croissant",
+              "current_stock": 10,
+              "current_hour": 14
+            },
+            "result": {
+              "status": "ok",
+              "product": "croissant",
+              "current_stock": 10,
+              "expected_remaining_demand": 15.07,
+              "recommended_batch": 12,
+              "expected_leftovers": 6.93,
+              "expected_unmet_demand": 0.0,
+              "reason": "Based on average hourly sales over 14 days, expected croissant demand from 14:00 to closing at 18:00 is 15.07. A batch started now would be ready at 15:00. Until then expected demand is 5.14, so stock goes from 10 to 4.86. Expected demand from 15:00 to closing is 9.93. The shortfall of 5.07 is rounded up to whole batches of 12: 1 x 12 = 12. Expected leftovers at closing: 6.93; expected unmet demand: 0. This is a heuristic based on historical averages, not a guarantee."
+            },
+            "executed": true
+          }
+        ],
+        "context": {
+          "confirmed": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 10
+          },
+          "hypothetical": false,
+          "active": {
+            "product": "croissant",
+            "current_hour": 14,
+            "current_stock": 10
+          }
+        },
+        "elapsed_seconds": 58.0,
+        "demo_mode": false
+      }
+    }
+  ],
+  "all_passed": true
+}
