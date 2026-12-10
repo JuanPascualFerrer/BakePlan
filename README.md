@@ -24,7 +24,8 @@ The Git checkout and its separate virtual environment are here:
 
 ```powershell
 cd C:\Users\jupas\Documents\BakePlan-integration
-git switch juan/agent-integration
+git switch main
+git pull --ff-only origin main
 ollama list
 .\.venv\Scripts\python.exe app.py --model qwen3:4b
 ```
@@ -46,7 +47,7 @@ Requires Git access to this private repository, Python 3.10+ and Ollama.
 Python 3.15.0 was used for the integration checks on Juan's PC.
 
 ```powershell
-git clone --branch juan/agent-integration https://github.com/JuanPascualFerrer/BakePlan.git BakePlan-integration
+git clone --branch main https://github.com/JuanPascualFerrer/BakePlan.git BakePlan-integration
 cd BakePlan-integration
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
