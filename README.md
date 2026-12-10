@@ -1,102 +1,172 @@
 # BakePlan
 
-An AI agent for daily bakery production planning.
+An AI agent for daily bakery production planning. A local Ollama model requests
+`recommend_batch`; Python validates the request, executes the tool and returns
+its result to the model for an English explanation. The web cards display the
+tool's numbers directly.
 
-**Juan Pascual Ferrer and Álvaro Ibor** · Final project · Demo: 11 December 2026.
+## Integration status
 
-BakePlan uses a local Ollama model to request a Python planning tool and explain whether to bake another batch, balancing remaining demand, leftovers and unmet demand.
+Alvaro's `alvaro/tools` branch (`e582787`) is integrated, preserving his tool,
+dataset, generator and tests. The production application imports `tools.py`
+directly. `tools_demo.py` is a fixed integration fixture used only by automated
+tests; missing real code or data never switches the application to that fixture.
 
-## Current status
+The connected dataset contains **14 synthetic days**, not observations from an
+operating bakery. Real tool execution means executing the Python forecasting
+code on that dataset, not claiming that its input data is real customer data.
+See [the tool contract, calculation and limitations](docs/tools.md).
 
-Juan's agent, terminal interface and web interface are implemented. The repository currently uses a **fixed integration fixture**, clearly labelled in both interfaces. It is **not yet a sales-based forecasting application**: Alvaro must add tools.py and the data folder before the final presentation. Merely opening the CLI is not a live tool-calling test; run the example query below and inspect the trace.
+## Run on Juan's Windows PC
 
-## Start on another Windows laptop
-
-Install Git, Python 3.10+ and [Ollama](https://ollama.com/download/windows). Agent/server checks passed with Python 3.15.0 and Ollama Python SDK 0.6.5.
-
-Open PowerShell in a folder where you want the project:
+The original ZIP copy at `C:\Users\jupas\Documents\BakePlan` is preserved.
+The Git checkout and its separate virtual environment are here:
 
 ```powershell
-git clone https://github.com/JuanPascualFerrer/BakePlan.git
-cd BakePlan
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-ollama pull qwen3:4b
-.\.venv\Scripts\python.exe app.py
+cd C:\Users\jupas\Documents\BakePlan-integration
+git switch juan/agent-integration
+ollama list
+.\.venv\Scripts\python.exe app.py --model qwen3:4b
 ```
 
-Sign in to GitHub if Git requests it; this repository is private. The app opens at http://127.0.0.1:8501. Keep the terminal open. Ctrl+C stops it. Ollama must be running. Download the model on the laptop too: models and .venv are intentionally excluded from Git. Initial setup requires internet; ordinary planning uses the local model and local files.
+Open <http://127.0.0.1:8501>. The app opens the browser unless `--no-browser`
+is passed. To use the launcher instead:
 
-After setup, start.ps1 is an optional shortcut. If execution policy blocks it, use the direct Python command above; no policy changes are necessary.
+```powershell
+.\start.ps1 -Model qwen3:4b -Port 8501
+```
 
-CLI alternative: `.\.venv\Scripts\python.exe cli.py`.
+If the PowerShell script cannot run under the machine's existing policy, use
+the Python command above. Stop the foreground server with Ctrl+C. If the port
+is occupied, use `--port 8502` and open that port.
 
-## Interface
+## Install on another Windows laptop
 
-- Product, stock and hour form, plus free-text conversation.
-- Six recent complete conversation turns retained in agent memory.
-- Cards populated from tool results, not parsed from model prose.
-- Actual function names, arguments and JSON results in Tool execution.
-- Explicit integration-demo banner while the real tool is absent.
-- Connection check, conversation reset and JSON conversation export.
-- Per-browser sessions, safe text rendering, invalid-input checks and bounded calls.
+Requires Git access to this private repository, Python 3.10+ and Ollama.
+Python 3.15.0 was used for the integration checks on Juan's PC.
 
-The server binds only to 127.0.0.1. It is a local class prototype, not a public production server. The visible transcript is temporary. Refreshing clears the visible transcript; use New conversation to clear retained agent context too. Sessions expire after an hour of inactivity.
+```powershell
+git clone --branch juan/agent-integration https://github.com/JuanPascualFerrer/BakePlan.git BakePlan-integration
+cd BakePlan-integration
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+ollama list
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe app.py --model qwen3:4b
+```
 
-## First live test
+Use a model that `ollama list` actually shows. If another laptop has `qwen3:8b`,
+select it explicitly with `--model qwen3:8b`; its behavior still needs validation
+on that laptop. To install the tested model when needed, explicitly run
+`ollama pull qwen3:4b`. No models are downloaded or changed automatically.
+Open the Ollama application; `ollama serve` is an alternative if no Ollama
+service is already running. The app's **Check Ollama connection** button reports
+an unavailable service or selected model and lists installed alternatives.
+
+The same model configuration applies to web, agent and CLI:
+
+```powershell
+.\.venv\Scripts\python.exe cli.py --model qwen3:4b
+# Optional shared default; explicit --model takes priority.
+$env:BAKEPLAN_MODEL = 'qwen3:4b'
+```
+
+`OLLAMA_HOST` can set an alternative Ollama endpoint. The web server itself
+binds only to loopback. Keep the default local endpoint for the presentation.
+
+## Inputs and conversation
+
+Use the planner for reliable structured inputs, or write explicit chat facts:
 
 > It is 14:00 and we have 10 croissants left. Should we bake another batch?
 
-Look for recommend_batch with product=croissant, current_stock=10, current_hour=14. The fixture returns batch 36, remaining demand 40, leftovers 6, unmet demand 0. These are fixed test values, not results from a sales dataset. Other inputs return an explicit fixture limitation until the real planning tool is installed.
+Python maintains validated inputs independently of model messages. Stock 10
+does not imply hour 10. Missing inputs cause a clarification **before any model
+or tool execution**. Model arguments that disagree with validated inputs are
+rejected and returned to the model for correction, within three tool requests
+and four model rounds. The trace distinguishes executed and rejected requests.
+New recommendations require an actual model-requested tool execution.
 
-Follow-up: "Why are there 6 leftovers?" Reset, then ask "Should we bake more?" to test missing-information handling. Keep the Tool execution panel open in the demo.
+Supported products are croissant, baguette and muffin; chat plurals are mapped
+to singular identifiers. Stock must be a non-negative integer. Whole hours
+08:00 through 18:00 are supported; 14:30 is not silently rounded. Structured
+JSON and tool requests reject booleans, decimal values and quoted numbers.
 
-## Integration with Alvaro
+Chat parsing is deliberately conservative and uses explicit English patterns
+such as `we have 4`, `stock 4`, `4 croissants left`, `at 14`, `hour 14` and `14:00`.
+Unrecognized numbers, alternative quantities, or multiple products require
+clarification. A bare integer is accepted only when replying to one specifically
+requested numeric field. Replacing the product requires its own stock.
+Use the form when wording is not recognized. This is not a general natural
+language parser; pronouns, negation, complex conditions and inventory
+transactions are not supported.
 
-Put his tools.py alongside agent.py and his data folder at the project root. Restart the Python app. It automatically imports the real tool instead of the fixture. A broken real import is visible; it never silently switches to demo data.
+`Why?` explains the previous calculation. `What if we have 2 croissants?`
+creates a separate hypothetical scenario; `Back to actual stock. Should we bake
+more?` returns to the confirmed stock. Recommendations never bake products,
+record sales or update inventory. **New conversation** (CLI `/reset`) clears
+both validated inputs and the last six completed conversation turns.
 
-```python
-recommend_batch(product: str, current_stock: int, current_hour: int) -> dict
-```
+## Reproducible tool results
 
-Success keys: status=ok, product, current_stock, expected_remaining_demand, recommended_batch, expected_leftovers, expected_unmet_demand, reason. Expected errors: {"status": "error", "message": "..."}. All values must be JSON serializable and finite.
+These are outputs of the integrated tool on the delivered synthetic dataset:
 
-Products: croissant, baguette, muffin. Stock: nonnegative integer. Hours: integer 8 through 18; hour 18 means the bakery is closed. Data and preparation/batch configuration belong to Alvaro's tool.
+| Product | Stock | Hour | Units to bake | Remaining demand | Leftovers | Unmet demand |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| croissant | 10 | 14 | 12 | 15.07 | 6.93 | 0.00 |
+| croissant | 2 | 14 | 12 | 15.07 | 2.07 | 3.14 |
+| baguette | 8 | 11 | 48 | 53.21 | 2.79 | 0.00 |
+| muffin | 30 | 13 | 0 | 27.79 | 2.21 | 0.00 |
+| muffin | 2 | 17 | 0 | 2.86 | 0.00 | 0.86 |
+| croissant | 7 | 18 | 0 | 0.00 | 7.00 | 0.00 |
 
-Ownership: Juan edits agent.py, prompts.py, cli.py, app.py and index.html. Alvaro edits tools.py, data/ and forecasting tests. Coordinate changes to the shared signature and README. Use separate branches and pull before editing:
+For example, reproduce the first result without Ollama:
 
 ```powershell
-git pull --ff-only
-git switch -c juan/interface-improvements
+.\.venv\Scripts\python.exe -c "from tools import recommend_batch; print(recommend_batch('croissant', 10, 14))"
 ```
 
-## Model and implementation
+At 18:00 the shop is closed. No new batch or remaining demand is reported;
+existing stock becomes leftovers. Batches finishing at or after closing are
+not recommended. Sales lost while a batch is being prepared stay unmet even
+when more products become available later. Missing historical hours are errors,
+not zero sales. Calculations use internal precision and round final figures to
+two decimals; see `reason` for availability time and the calculation timeline.
 
-Default: qwen3:4b. To try another already-downloaded model supporting tool calls:
-
-```powershell
-.\.venv\Scripts\python.exe app.py --model qwen3:8b
-```
-
-Compare identical queries on the same laptop: correct calls, faithful figures, clarification of missing inputs, response time. No model benchmark has been run yet.
-
-The agent passes tool schemas to Ollama; the model requests a call; Python checks the name and arguments, executes the allowlisted function and returns a role=tool message. The model then explains it. There are at most three tool calls and four model rounds per question. Failed/incomplete turns are not retained in memory.
-
-think=False and /no_think request shorter responses. Some model builds can still emit marked reasoning in content: the display strips marked sections, including the observed prefix ending with </think>. This does not guarantee reduced generation time. The separate thinking field is never displayed.
-
-## Checks and presentation readiness
+## Verification
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip check
+# Opt-in acceptance checks: requires a running Ollama and the selected model.
+.\.venv\Scripts\python.exe scripts/validate_live.py --model qwen3:4b
 ```
 
-Eleven automated agent/server checks passed locally. Agent tests use simulated model responses. Web-server checks run locally without Ollama. These do not prove live tool calling or prediction quality; live verification on the presentation laptop remains required.
+Automatic tests run without Ollama and use simulated model replies for agent
+and HTTP orchestration. The tool tests execute actual Python calculations using
+temporary hand-checked fixtures and the delivered dataset. They cover low and
+sufficient stock, closing, invalid types, missing/malformed files, missing
+historical hours and all product/hour combinations. Agent/HTTP checks cover the
+reported missing-hour sequence, contradictory model arguments, hypothetical
+stock, resets, unavailable Ollama, missing models, request limits and recovery.
 
-Before presenting:
-1. Add and test the real planning tool and synthetic sales data.
-2. Run the exact integration query and inspect the actual tool trace.
-3. Test low stock, sufficient stock, near closing and invalid input.
-4. Rehearse on the laptop, plugged in, with Ollama and the model already loaded.
-5. Explain the simple forecast and its limitations honestly.
+The opt-in live script starts its own temporary local HTTP server and sends
+requests through the application with **real Ollama responses**, saving actual
+arguments, tool results, explanations and elapsed time to
+[the live acceptance report](docs/live-validation.json). Python-only
+clarifications are identified by an empty tool trace. See
+[the validation notes and presentation runbook](docs/validation.md) for measured
+results, test counts and the distinction between simulated and live checks.
 
-Sources: [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling), [Python SDK](https://github.com/ollama/ollama-python), [Qwen3](https://qwenlm.github.io/blog/qwen3/).
+## Boundaries
+
+Forecasting is a historical-average heuristic, not economic optimization or a
+guarantee. Fourteen synthetic days do not model weekday, weather, holiday or
+stockout-censored demand effects. Expected decimal demand is an average, not
+fractional physical stock. The model's prose can vary and remains fallible;
+inspect the tool result and cards for authoritative quantities. Marked reasoning
+is removed from the display; requesting `think=False` does not guarantee low
+latency on every model or laptop. Failed/incomplete turns are not stored as
+completed tool protocol, and the application remains available for another
+request or reset. This standard-library web server is for a local university
+demo, not an Internet deployment.

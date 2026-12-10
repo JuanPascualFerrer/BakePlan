@@ -114,9 +114,12 @@ Each of these returns `status: "error"` with a clear message. Numbers are never 
 
 ## Demo queries: real results
 
-The tool outputs below were **executed and checked** on the final dataset (`recommend_batch` called
-directly, 10 December 2026). The same three questions were also run through `agent.py` with
-`qwen3:8b`. The agent called the tool with these exact arguments, and its answers repeated these numbers.
+Alvaro reported the tool outputs below and a live `qwen3:8b` run of the same three questions
+on his laptop (10 December 2026). During integration on Juan's PC, all three numeric tool outputs
+were independently reproduced by calling `recommend_batch` with the delivered dataset.
+Only `qwen3:4b` is installed on Juan's PC; the `qwen3:8b` model run was not independently repeated here.
+See [integration validation](validation.md) and [the recorded live run](live-validation.json)
+for the model, arguments, responses and timings actually measured on Juan's PC.
 The wording of the agent's answers can vary between runs; the tool's numbers do not.
 
 **1. "It is 14:00 and we have 10 croissants left. Should we bake another batch?"**

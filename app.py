@@ -10,7 +10,8 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from agent import BakePlanAgent, USING_DEMO
+from agent import BakePlanAgent, DEFAULT_MODEL, OLLAMA_HOST, USING_DEMO
+from context import FIELDS, validate_values
 
 ROOT = Path(__file__).resolve().parent
 
@@ -59,11 +60,15 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/health":
             from ollama import Client
             try:
-                names = [item.model for item in Client(host="http://127.0.0.1:11434", timeout=5).list().models]
+                names = [item.model for item in Client(host=OLLAMA_HOST, timeout=5).list().models]
                 installed = self.server.model in names
                 self.send_json(200, {
                     "status": "ok" if installed else "error",
-                    "message": "Ollama is ready." if installed else f"Download the model: ollama pull {self.server.model}",
+                    "model": self.server.model, "installed_models": names,
+                    "message": f"Ollama is ready with {self.server.model}." if installed else (
+                        f"Model {self.server.model} is not installed. Installed: {', '.join(names) or 'none'}. "
+                        "Restart BakePlan with --model <installed-name>, or install the selected model explicitly."
+                    ),
                 })
             except Exception:
                 self.send_json(200, {"status": "error", "message": "Cannot reach Ollama. Open Ollama and try again."})
@@ -113,6 +118,13 @@ class Handler(BaseHTTPRequestHandler):
                 message = body.get("message")
                 if not isinstance(message, str) or not message.strip() or len(message) > 3000:
                     raise ValueError("Enter a message between 1 and 3000 characters.")
+                inputs = body.get("inputs")
+                if "inputs" in body:
+                    if not isinstance(inputs, dict) or set(inputs) != set(FIELDS):
+                        raise ValueError("Planner inputs require product, current_stock and current_hour only.")
+                    errors = validate_values(inputs)
+                    if errors:
+                        raise ValueError(" ".join(errors.values()))
             session_id, current = self.session()
         except ValueError as error:
             self.send_json(400, {"status": "error", "message": str(error)})
@@ -126,7 +138,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, {"status": "ok"}, cookie=session_id)
                 return
             started = time.monotonic()
-            result = current.agent.ask(message.strip())
+            result = current.agent.ask(message.strip(), inputs=inputs) if inputs is not None else current.agent.ask(message.strip())
             result["elapsed_seconds"] = round(time.monotonic() - started, 2)
             result["demo_mode"] = USING_DEMO
             self.send_json(200, result, cookie=session_id)
@@ -140,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description="BakePlan local web application")
     parser.add_argument("--port", type=int, default=8501)
-    parser.add_argument("--model", default="qwen3:4b")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     try:
