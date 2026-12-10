@@ -1,0 +1,18 @@
+{
+  "first_answer": "Please provide the product (croissant, baguette or muffin) and current stock (a non-negative integer) and current hour (08:00 to 18:00, whole hours only).",
+  "second_answer": "Please provide the current hour (08:00 to 18:00, whole hours only).",
+  "context": {
+    "confirmed": {
+      "product": "croissant",
+      "current_stock": 4
+    },
+    "hypothetical": false,
+    "active": {
+      "product": "croissant",
+      "current_stock": 4
+    }
+  },
+  "model_calls": 0,
+  "tool_calls": 0,
+  "passed": true
+}

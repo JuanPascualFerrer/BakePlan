@@ -13,6 +13,11 @@ listed only as a separate reference and are **not** comparable with the times me
 > **the timings of qwen3:8b round 1 are invalid**. Its answers are kept and still reviewed, because
 > sharing the GPU changes speed, not the tool results.
 
+> **Update (10 December 2026, evening).** This laptop may now be the demo machine. A clean, sequential
+> re-run of all three models (two rounds, separate warm-up, `main` at `7811875`) is in
+> [demo-readiness-2026-12-10.md](demo-readiness-2026-12-10.md). It confirms the choice of `qwen3:4b` and
+> replaces the timings below. This file is otherwise kept as written.
+
 ## Set-up
 
 | Item | Value |
