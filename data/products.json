@@ -1,0 +1,5 @@
+{
+  "croissant": {"batch_size": 12, "preparation_hours": 1},
+  "baguette": {"batch_size": 6, "preparation_hours": 1},
+  "muffin": {"batch_size": 6, "preparation_hours": 1}
+}
