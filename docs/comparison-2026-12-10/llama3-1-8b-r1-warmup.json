@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-10T19:55:17.214718+00:00",
+  "model": "llama3.1:8b",
+  "kind": "warm-up: real Ollama call through BakePlanAgent; includes model loading",
+  "request": {
+    "message": "Plan production",
+    "inputs": {
+      "product": "baguette",
+      "current_stock": 8,
+      "current_hour": 11
+    }
+  },
+  "seconds": 8.69,
+  "response": {
+    "status": "ok",
+    "answer": "Bake 48 baguettes. Remaining demand is 53.21. Expected leftovers at closing are 2.79.",
+    "tool_calls": [
+      {
+        "name": "recommend_batch",
+        "arguments": {
+          "product": "baguette",
+          "current_stock": 8,
+          "current_hour": 11
+        },
+        "result": {
+          "status": "ok",
+          "product": "baguette",
+          "current_stock": 8,
+          "expected_remaining_demand": 53.21,
+          "recommended_batch": 48,
+          "expected_leftovers": 2.79,
+          "expected_unmet_demand": 0.0,
+          "reason": "Based on average hourly sales over 14 days, expected baguette demand from 11:00 to closing at 18:00 is 53.21. A batch started now would be ready at 12:00. Until then expected demand is 7.71, so stock goes from 8 to 0.29. Expected demand from 12:00 to closing is 45.5. The shortfall of 45.21 is rounded up to whole batches of 6: 8 x 6 = 48. Expected leftovers at closing: 2.79; expected unmet demand: 0. This is a heuristic based on historical averages, not a guarantee."
+        },
+        "executed": true
+      }
+    ],
+    "context": {
+      "confirmed": {
+        "product": "baguette",
+        "current_stock": 8,
+        "current_hour": 11
+      },
+      "hypothetical": false,
+      "active": {
+        "product": "baguette",
+        "current_stock": 8,
+        "current_hour": 11
+      }
+    }
+  }
+}
