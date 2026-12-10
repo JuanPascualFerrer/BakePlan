@@ -86,6 +86,8 @@ or tool execution**. Model arguments that disagree with validated inputs are
 rejected and returned to the model for correction, within three tool requests
 and four model rounds. The trace distinguishes executed and rejected requests.
 New recommendations require an actual model-requested tool execution.
+New calculations receive the validated inputs without earlier forecasts from
+other scenarios. Explanations still receive complete conversation/tool history.
 
 Supported products are croissant, baguette and muffin; chat plurals are mapped
 to singular identifiers. Stock must be a non-negative integer. Whole hours

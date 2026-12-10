@@ -146,7 +146,7 @@ class ContextTests(unittest.TestCase):
                 tool.assert_called_once()
 
     def test_hypothetical_does_not_change_real_inventory(self):
-        agent, _, tool = self.make_agent([call(), reply("Result"), call(current_stock=2),
+        agent, client, tool = self.make_agent([call(), reply("Result"), call(current_stock=2),
                                         reply("Hypothetical result"), reply("Explanation"), call(), reply("Actual result")])
         agent.ask(QUESTION)
         result = agent.ask("What if we have 2 croissants?")
@@ -157,6 +157,9 @@ class ContextTests(unittest.TestCase):
         self.assertFalse(result["context"]["hypothetical"])
         self.assertEqual([c.kwargs["current_stock"] for c in tool.call_args_list], [10, 2, 10])
         self.assertEqual(agent.context.actual, ARGS)
+        actual_request = client.requests[-2]["messages"]
+        self.assertFalse(any(message["role"] == "tool" for message in actual_request))
+        self.assertIn('"current_stock": 10', actual_request[-1]["content"])
 
     def test_reset_clears_validated_facts_and_scenarios(self):
         agent, _, _ = self.make_agent([call(), reply("Result")])

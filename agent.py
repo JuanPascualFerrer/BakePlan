@@ -138,8 +138,11 @@ class BakePlanAgent:
         messages = [{"role": "system", "content": SYSTEM_PROMPT +
                      "\nValidated user context (authoritative for this turn): " +
                      json.dumps(self.context.snapshot())}]
-        for previous_turn in self.turns[-6:]:
-            messages.extend(previous_turn)
+        # A fresh calculation needs confirmed inputs, not stale forecasts from
+        # another scenario. Keep complete protocol history for explanations.
+        if not require_tool:
+            for previous_turn in self.turns[-6:]:
+                messages.extend(previous_turn)
         messages.extend(turn)
         trace = []
 

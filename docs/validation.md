@@ -20,8 +20,9 @@ Validation date: 10 December 2026. Target presentation: 11 December 2026,
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-66 tests passed after integration and the context regressions. The initial
-merged baseline had 40 tests, not the previously reported 13. Of the 66 tests,
+66 tests passed after integration and the context regressions. Main supplied
+13 agent, contract and HTTP tests; adding Alvaro's 27 tool tests gave an initial
+merged baseline of 40, followed by 26 added regressions. Of the 66 final tests,
 27 are Alvaro's tool tests and 39 cover orchestration, context, contract and HTTP.
 The latter use simulated model replies or fault injection and do not prove
 live model tool calling. `pip check` found no broken requirements.
